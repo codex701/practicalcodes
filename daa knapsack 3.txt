@@ -1,0 +1,75 @@
+#include <iostream>
+#include <algorithm>
+using namespace std;
+
+struct Item {
+    int weight, profit;
+    double ratio;
+};
+
+bool compare(Item a, Item b) {
+    return a.ratio > b.ratio;
+}
+
+int main() {
+    int n, capacity;
+    cin >> n;
+
+    Item items[n];
+
+    for (int i = 0; i < n; i++) {
+        cin >> items[i].weight >> items[i].profit;
+        items[i].ratio = (double)items[i].profit / items[i].weight;
+    }
+
+    cin >> capacity;
+
+    sort(items, items + n, compare);
+
+    double totalProfit = 0;
+
+    for (int i = 0; i < n; i++) {
+        if (capacity == 0)
+            break;
+
+        if (items[i].weight <= capacity) {
+            totalProfit += items[i].profit;
+            capacity -= items[i].weight;
+        } else {
+            totalProfit += items[i].ratio * capacity;
+            capacity = 0;
+        }
+    }
+
+    cout << "Maximum Profit: " << totalProfit << endl;
+    return 0;
+}
+
+
+
+n = int(input())
+
+items = []
+
+for _ in range(n):
+    weight, profit = map(int, input().split())
+    items.append((weight, profit, profit / weight))
+
+capacity = int(input())
+
+items.sort(key=lambda item: item[2], reverse=True)
+
+total_profit = 0
+
+for weight, profit, ratio in items:
+    if capacity == 0:
+        break
+
+    if weight <= capacity:
+        total_profit += profit
+        capacity -= weight
+    else:
+        total_profit += ratio * capacity
+        capacity = 0
+
+print("Maximum Profit:", total_profit)
