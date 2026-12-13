@@ -1,0 +1,79 @@
+PRACTICAL 8: K-NEAREST NEIGHBORS (KNN) ON DIABETES DATASET
+============================================================
+
+import pandas as pd
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.metrics import (
+    accuracy_score, confusion_matrix, classification_report
+)
+
+# Change filename if required.
+df = pd.read_csv("diabetes.csv")
+
+target_column = "Outcome"
+
+if target_column not in df.columns:
+    raise ValueError("Dataset must contain target column: " + target_column)
+
+# Use all columns except the target as features.
+X = df.drop(target_column, axis=1)
+y = df[target_column]
+
+# KNN requires numeric feature columns.
+X = X.apply(pd.to_numeric, errors="coerce")
+X = X.fillna(X.median())
+
+if len(df) < 2:
+    raise ValueError("Dataset must contain at least two records.")
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+if len(X_train) < 1 or len(X_test) < 1:
+    raise ValueError("Not enough records for train/test split.")
+
+# Scale features using training data only.
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+# Ensure k does not exceed the number of training records.
+k = min(5, len(X_train))
+model = KNeighborsClassifier(n_neighbors=k)
+model.fit(X_train, y_train)
+
+y_pred = model.predict(X_test)
+
+accuracy = accuracy_score(y_test, y_pred)
+error_rate = 1 - accuracy
+
+print("Accuracy:", round(accuracy, 4))
+print("Error Rate:", round(error_rate, 4))
+print("Confusion Matrix:\n", confusion_matrix(y_test, y_pred))
+print("Classification Report:\n", classification_report(
+    y_test, y_pred, zero_division=0
+))
+
+
+================ INPUT / OUTPUT ================
+
+Input:
+Dataset file: diabetes.csv
+Required target column: Outcome
+All remaining columns are used as numeric features.
+No keyboard input is required.
+
+Output:
+Accuracy: (calculated from dataset)
+Error Rate: (calculated from dataset)
+Confusion Matrix: (calculated from dataset)
+Classification Report: precision, recall, f1-score and support
+
+Note: If your dataset uses a different target-column name, change target_column. The feature columns must be numeric or convertible to numeric values.
+
+
+============================================================

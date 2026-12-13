@@ -1,0 +1,75 @@
+PRACTICAL 9: K-MEANS CLUSTERING USING ELBOW METHOD
+============================================================
+
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+
+# Change filename if required.
+df = pd.read_csv("sales_data_sample.csv", encoding="latin1")
+
+feature_columns = ["SALES", "QUANTITYORDERED", "PRICEEACH", "MSRP"]
+
+missing = [col for col in feature_columns if col not in df.columns]
+if missing:
+    raise ValueError("Missing required columns: " + str(missing))
+
+X = df[feature_columns].copy()
+
+# Convert selected columns to numeric and handle missing values.
+X = X.apply(pd.to_numeric, errors="coerce")
+X = X.fillna(X.mean())
+X = X.dropna()
+
+if len(X) < 2:
+    raise ValueError("At least two valid records are required for clustering.")
+
+# Keep the dataframe rows aligned with the cleaned feature data.
+df = df.loc[X.index].copy()
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+# Limit the tested cluster count to the number of available rows.
+max_k = min(10, len(X_scaled))
+wcss = []
+
+for k in range(1, max_k + 1):
+    model = KMeans(n_clusters=k, random_state=42, n_init=10)
+    model.fit(X_scaled)
+    wcss.append(model.inertia_)
+
+plt.plot(range(1, max_k + 1), wcss, marker="o")
+plt.xlabel("Number of Clusters (K)")
+plt.ylabel("WCSS")
+plt.title("Elbow Method")
+plt.show()
+
+# Select the cluster count after inspecting the elbow graph.
+# Change this value if the graph suggests a different suitable K.
+chosen_k = min(3, len(X_scaled))
+
+kmeans = KMeans(n_clusters=chosen_k, random_state=42, n_init=10)
+df["Cluster"] = kmeans.fit_predict(X_scaled)
+
+print(df[["SALES", "QUANTITYORDERED", "Cluster"]].head())
+print("\nNumber of records in each cluster:")
+print(df["Cluster"].value_counts())
+
+
+================ INPUT / OUTPUT ================
+
+Input:
+Dataset file: sales_data_sample.csv
+Required numeric columns:
+SALES, QUANTITYORDERED, PRICEEACH, MSRP
+No keyboard input is required.
+
+Output:
+An Elbow Method graph is displayed.
+A preview of SALES, QUANTITYORDERED and Cluster is printed.
+The number of records in each cluster is printed.
+
+Note: The elbow graph helps choose K. The code uses 3 clusters by default; change chosen_k after inspecting the graph if needed.

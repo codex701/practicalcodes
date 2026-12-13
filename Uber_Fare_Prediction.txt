@@ -1,0 +1,157 @@
+PRACTICAL 6: UBER FARE PREDICTION
+LINEAR REGRESSION AND RANDOM FOREST REGRESSION
+============================================================
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
+
+
+# Change this filename if your dataset has a different name.
+df = pd.read_csv("uber.csv")
+
+# Remove optional index/key columns if they exist.
+df = df.drop(columns=["key", "Unnamed: 0"], errors="ignore")
+
+required_columns = [
+    "fare_amount", "pickup_datetime",
+    "pickup_longitude", "pickup_latitude",
+    "dropoff_longitude", "dropoff_latitude",
+    "passenger_count"
+]
+
+missing = [col for col in required_columns if col not in df.columns]
+if missing:
+    raise ValueError("Missing required columns: " + str(missing))
+
+# Convert date and remove invalid/missing records.
+df["pickup_datetime"] = pd.to_datetime(
+    df["pickup_datetime"], errors="coerce", utc=True
+)
+df = df.dropna(subset=required_columns)
+
+df = df[
+    (df["fare_amount"] > 0) &
+    (df["pickup_longitude"].between(-180, 180)) &
+    (df["pickup_latitude"].between(-90, 90)) &
+    (df["dropoff_longitude"].between(-180, 180)) &
+    (df["dropoff_latitude"].between(-90, 90)) &
+    (df["passenger_count"].between(1, 6))
+].copy()
+
+if df.empty:
+    raise ValueError("No valid rows remain after data cleaning.")
+
+# Extract time-based features.
+df["hour"] = df["pickup_datetime"].dt.hour
+df["day"] = df["pickup_datetime"].dt.day
+df["month"] = df["pickup_datetime"].dt.month
+
+# Calculate distance using the Haversine formula.
+lat1 = np.radians(df["pickup_latitude"])
+lat2 = np.radians(df["dropoff_latitude"])
+lon1 = np.radians(df["pickup_longitude"])
+lon2 = np.radians(df["dropoff_longitude"])
+
+a = (
+    np.sin((lat2 - lat1) / 2) ** 2 +
+    np.cos(lat1) * np.cos(lat2) *
+    np.sin((lon2 - lon1) / 2) ** 2
+)
+
+# Avoid floating-point rounding errors outside the valid arcsin range.
+a = np.clip(a, 0, 1)
+df["distance"] = 6371 * 2 * np.arcsin(np.sqrt(a))
+df = df[df["distance"] > 0].copy()
+
+if len(df) < 5:
+    raise ValueError("Not enough valid rows to train and test the models.")
+
+# Identify fare outliers using the IQR method.
+Q1 = df["fare_amount"].quantile(0.25)
+Q3 = df["fare_amount"].quantile(0.75)
+IQR = Q3 - Q1
+
+df = df[
+    df["fare_amount"].between(
+        max(0, Q1 - 1.5 * IQR),
+        Q3 + 1.5 * IQR
+    )
+].copy()
+
+if len(df) < 5:
+    raise ValueError("Not enough rows remain after outlier removal.")
+
+print("Cleaned dataset shape:", df.shape)
+
+features = [
+    "pickup_longitude", "pickup_latitude",
+    "dropoff_longitude", "dropoff_latitude",
+    "passenger_count", "hour", "day", "month", "distance"
+]
+
+# Correlation heatmap.
+plt.figure(figsize=(10, 7))
+sns.heatmap(
+    df[features + ["fare_amount"]].corr(),
+    annot=True, cmap="coolwarm", fmt=".2f"
+)
+plt.title("Correlation Heatmap")
+plt.tight_layout()
+plt.show()
+
+X = df[features]
+y = df["fare_amount"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# Linear Regression.
+lr = LinearRegression()
+lr.fit(X_train, y_train)
+pred_lr = lr.predict(X_test)
+
+# Random Forest Regression.
+rf = RandomForestRegressor(n_estimators=100, random_state=42)
+rf.fit(X_train, y_train)
+pred_rf = rf.predict(X_test)
+
+# Evaluate both models.
+for name, pred in [
+    ("Linear Regression", pred_lr),
+    ("Random Forest", pred_rf)
+]:
+    print("\n" + name)
+    print("R2 Score:", round(r2_score(y_test, pred), 4))
+    print("RMSE:", round(np.sqrt(mean_squared_error(y_test, pred)), 4))
+    print("MAE:", round(mean_absolute_error(y_test, pred), 4))
+
+
+================ INPUT / OUTPUT ================
+
+Input:
+Dataset file: uber.csv
+
+Required columns:
+fare_amount, pickup_datetime, pickup_longitude, pickup_latitude,
+dropoff_longitude, dropoff_latitude, passenger_count
+
+No keyboard input is required.
+
+Output:
+Cleaned dataset shape: (depends on the dataset)
+Linear Regression: R2 Score, RMSE and MAE
+Random Forest: R2 Score, RMSE and MAE
+A correlation heatmap is also displayed.
+
+Note: Column names must match the names listed above. If your CSV uses different names, update required_columns and the feature references.
+
+
+============================================================
