@@ -1,0 +1,42 @@
+PRACTICAL 7: GRADIENT DESCENT TO FIND LOCAL MINIMUM
+============================================================
+
+# Lab-manual function: y = (x + 3)^2
+# Starting point: x = 2
+
+cur_x = 2
+rate = 0.01
+precision = 0.000001
+previous_step_size = 1
+max_iters = 10000
+iters = 0
+
+f = lambda x: (x + 3) ** 2
+df = lambda x: 2 * (x + 3)
+
+while previous_step_size > precision and iters < max_iters:
+    prev_x = cur_x
+    cur_x = cur_x - rate * df(prev_x)
+
+    previous_step_size = abs(cur_x - prev_x)
+    iters += 1
+
+print("Iterations:", iters)
+print("The local minimum occurs at", cur_x)
+print("Minimum value is", f(cur_x))
+
+
+================ INPUT / OUTPUT ================
+
+Input:
+No keyboard input required.
+The function is y = (x + 3)^2 and the starting point is x = 2.
+
+Output:
+The local minimum occurs approximately at -2.99995
+Minimum value is approximately 0.0000000025
+
+Note: Small differences may occur due to floating-point precision. The theoretical minimum is x = -3, where y = 0.
+
+
+============================================================

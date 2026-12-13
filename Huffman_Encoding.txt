@@ -1,0 +1,81 @@
+PRACTICAL 2: HUFFMAN ENCODING USING GREEDY STRATEGY
+============================================================
+
+import heapq
+
+
+def huffman(chars, freq):
+    if len(chars) == 0:
+        print("No characters provided.")
+        return
+
+    if len(chars) != len(freq):
+        print("Characters and frequencies must have equal lengths.")
+        return
+
+    if len(set(chars)) != len(chars):
+        print("Each character must be unique.")
+        return
+
+    if any(f <= 0 for f in freq):
+        print("All frequencies must be positive.")
+        return
+
+    heap = []
+    count = 0
+
+    for ch, f in zip(chars, freq):
+        heapq.heappush(heap, (f, count, ch))
+        count += 1
+
+    while len(heap) > 1:
+        f1, unused1, left = heapq.heappop(heap)
+        f2, unused2, right = heapq.heappop(heap)
+
+        node = (left, right)
+        heapq.heappush(heap, (f1 + f2, count, node))
+        count += 1
+
+    def print_codes(node, code=""):
+        if isinstance(node, str):
+            print(node + ": " + (code if code else "0"))
+            return
+
+        left, right = node
+        print_codes(left, code + "0")
+        print_codes(right, code + "1")
+
+    print_codes(heap[0][2])
+
+
+n = int(input("Enter number of characters: "))
+chars = []
+freq = []
+
+for i in range(n):
+    ch, f = input("Enter character and frequency: ").split()
+    chars.append(ch)
+    freq.append(int(f))
+
+huffman(chars, freq)
+
+
+================ SAMPLE INPUT / OUTPUT ================
+
+Input:
+4
+A 5
+B 9
+C 12
+D 13
+
+Output:
+A: 00
+B: 01
+C: 10
+D: 11
+
+Note: If frequencies are tied, valid Huffman bit patterns may differ while code lengths remain optimal.
+
+
+============================================================
