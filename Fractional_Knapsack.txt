@@ -1,0 +1,30 @@
+
+n = int(input("Enter the number of items: "))
+
+items = []
+
+for i in range(n):
+    weight = int(input("Enter item weight: "))
+    profit = int(input("Enter item profit: "))
+
+    ratio = profit / weight
+    items.append((weight, profit, ratio))
+
+capacity = int(input("Enter the capacity: "))
+
+items.sort(key=lambda item: item[2], reverse=True)
+
+total_profit = 0
+
+for weight, profit, ratio in items:
+    if capacity == 0:
+        break
+
+    if weight <= capacity:
+        capacity -= weight
+        total_profit += profit
+    else:
+        total_profit += ratio * capacity
+        capacity = 0
+
+print("Total Profit:", total_profit)
